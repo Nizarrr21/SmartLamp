@@ -11,7 +11,7 @@ class CalibrationScreen extends StatefulWidget {
 }
 
 class _CalibrationScreenState extends State<CalibrationScreen> {
-  double _threshold = 2000;
+  double _threshold = 500;  // Default threshold untuk ESP8266
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +78,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Raw Value (0-4095)',
+                    'Raw Value (0-1023)',  // ESP8266 ADC range
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey[600],
@@ -86,7 +86,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   ),
                   const SizedBox(height: 16),
                   LinearProgressIndicator(
-                    value: sensor.ldrRaw / 4095,
+                    value: sensor.ldrRaw / 1023,  // ESP8266 ADC max = 1023
                     minHeight: 8,
                     backgroundColor: Colors.grey[300],
                     valueColor: AlwaysStoppedAnimation<Color>(
@@ -95,10 +95,27 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${sensor.ldrPercentage}% Kecerahan',
+                    '${sensor.ldrPercentage}% Cahaya',  // Persentase cahaya (bukan kecerahan)
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // Indikator kondisi cahaya
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: _getLDRColor(sensor.ldrRaw).withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      _getLDRCondition(sensor.ldrRaw),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _getLDRColor(sensor.ldrRaw),
+                      ),
                     ),
                   ),
                 ],
@@ -110,10 +127,18 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
     );
   }
 
+  // ESP8266 ADC range: 0-1023
+  // LDR tinggi = banyak cahaya, LDR rendah = gelap
   Color _getLDRColor(int value) {
-    if (value < 1365) return Colors.red;
-    if (value < 2730) return Colors.orange;
-    return Colors.green;
+    if (value < 341) return Colors.grey;      // Gelap
+    if (value < 682) return Colors.orange;    // Sedang
+    return Colors.amber;                       // Terang
+  }
+
+  String _getLDRCondition(int value) {
+    if (value < 341) return '🌙 Gelap';
+    if (value < 682) return '🌤️ Sedang';
+    return '☀️ Terang';
   }
 
   Widget _buildLDRCalibrationCard(LampProvider provider) {
@@ -274,15 +299,15 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
             ),
             const SizedBox(height: 24),
             const Text(
-              'Threshold (Relay ON jika di bawah nilai ini)',
+              'Threshold (Relay ON jika LDR di ATAS nilai ini)',
               style: TextStyle(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 8),
             SfSlider(
               min: 0.0,
-              max: 4095.0,
+              max: 1023.0,  // ESP8266 ADC range
               value: _threshold,
-              interval: 500,
+              interval: 200,
               showTicks: true,
               showLabels: true,
               enableTooltip: true,
@@ -308,14 +333,25 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
             ),
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Colors.amber.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
-                '💡 Jika nilai LDR di bawah threshold ini (gelap), relay akan ON',
-                style: TextStyle(fontSize: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '💡 Logika Relay:',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '• LDR > Threshold (terang) → Relay ON\n'
+                    '• LDR < Threshold (gelap) → Relay OFF',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
               ),
             ),
           ],
@@ -348,19 +384,19 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
             _buildGuideItem(
               '1',
               'Kalibrasi Range LDR',
-              'Tentukan nilai minimum (gelap) dan maksimum (terang) untuk sensor LDR Anda.',
+              'Tentukan nilai minimum (gelap/tutup sensor) dan maksimum (terang/buka sensor) untuk sensor LDR.',
             ),
             const Divider(height: 24),
             _buildGuideItem(
               '2',
               'Atur Threshold Relay',
-              'Sesuaikan threshold untuk menentukan kapan relay harus ON (untuk beban eksternal seperti lampu pijar).',
+              'Relay ON saat LDR > threshold (ada cahaya). Sesuaikan untuk kontrol beban eksternal.',
             ),
             const Divider(height: 24),
             _buildGuideItem(
               '3',
               'Mode Auto - LED Brightness',
-              'Di mode auto, brightness LED akan otomatis menyesuaikan berdasarkan nilai LDR (inversi: gelap = terang).',
+              'Di mode auto:\n• LDR tinggi (terang) → LED redup\n• LDR rendah (gelap) → LED terang',
             ),
           ],
         ),

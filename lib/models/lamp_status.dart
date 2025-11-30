@@ -15,9 +15,9 @@ class LampStatus {
     this.brightness = 0,
     this.manualBrightness = 0,
     this.relay = false,
-    this.threshold = 2000,
-    this.ldrMin = 0,
-    this.ldrMax = 4095,
+    this.threshold = 500,    // Default threshold ESP8266
+    this.ldrMin = 0,         // ESP8266 ADC min
+    this.ldrMax = 1023,      // ESP8266 ADC max (bukan 4095)
     this.ldrValue = 0,
     this.wifiRssi = 0,
     this.ip = '',
@@ -29,9 +29,9 @@ class LampStatus {
       brightness: json['brightness'] ?? 0,
       manualBrightness: json['manual_brightness'] ?? 0,
       relay: json['relay'] ?? false,
-      threshold: json['threshold'] ?? 2000,
+      threshold: json['threshold'] ?? 500,
       ldrMin: json['ldr_min'] ?? 0,
-      ldrMax: json['ldr_max'] ?? 4095,
+      ldrMax: json['ldr_max'] ?? 1023,
       ldrValue: json['ldr_value'] ?? 0,
       wifiRssi: json['wifi_rssi'] ?? 0,
       ip: json['ip'] ?? '',
